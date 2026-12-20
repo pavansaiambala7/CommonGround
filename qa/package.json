@@ -1,0 +1,14 @@
+{
+  "name": "@cockpit/qa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Black-box testing system for Live Incident Response. Not a workspace: it shares no dependencies with the product.",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "socket.io-client": "^4.8.4",
+    "typescript": "^7.1.2"
+  }
+}

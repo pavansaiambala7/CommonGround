@@ -1,0 +1,13 @@
+node_modules
+dist
+.env
+*.log
+.DS_Store
+data/
+.env.bugs
+qa/report/
+qa/.cache/
+qa/test-results/
+midscene_run/
+.matrix/
+.env.deploy

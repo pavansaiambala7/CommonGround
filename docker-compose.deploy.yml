@@ -1,0 +1,48 @@
+# For a server on the internet. Used on top of docker-compose.yml by scripts/deploy.sh. Explained in docs/DEPLOY.md.
+# Only the proxy and the video media port are reachable from outside.
+services:
+  proxy:
+    image: caddy:2-alpine
+    depends_on: [backend, frontend]
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      DOMAIN: ${DOMAIN:?run scripts/deploy.sh init first}
+      OPERATOR_PASSWORD_HASH: ${OPERATOR_PASSWORD_HASH:?}
+      OPERATOR_KEY: ${OPERATOR_KEY:?}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    restart: unless-stopped
+
+  backend:
+    ports: !reset []
+    environment:
+      SIM_SHARED_SECRET: ${SIM_SHARED_SECRET:?}
+      OPERATOR_KEY: ${OPERATOR_KEY:?}
+      CORS_ORIGIN: https://${DOMAIN}
+      VIDEO_WHEP_PUBLIC_URL: https://${DOMAIN}/whep
+      BUG_FLAGS: ""
+
+  simulator:
+    environment:
+      SIM_SHARED_SECRET: ${SIM_SHARED_SECRET:?}
+
+  video:
+    ports: !override
+      - "8189:8189/udp"
+      - "8189:8189/tcp"
+    environment:
+      MTX_WEBRTCADDITIONALHOSTS: ${PUBLIC_IP:?}
+
+  frontend:
+    ports: !reset []
+    environment:
+      API_URL: https://${DOMAIN}
+      WHEP_URL: https://${DOMAIN}/whep
+      MAP_TILES: ${MAP_TILES:-osm}
+      BUG_FLAGS: ""
+
+volumes:
+  caddy:

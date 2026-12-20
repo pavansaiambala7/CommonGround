@@ -1,0 +1,42 @@
+# One https address for everything. Phones share GPS only over https.
+# Open to anyone with a link: the invite and review pages, and the calls those pages make. The backend checks their links.
+# Everything else (cockpit, control panel, starting incidents, raw video) asks for the operator's password.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		-Server
+	}
+
+	@open path /i/* /review/* /assets/* /config.js /socket.io/* /api/health /api/incident/* /api/incidents/invite/* /api/incidents/join /api/review/*
+	handle @open {
+		@backend path /api/* /socket.io/*
+		reverse_proxy @backend backend:4000
+		reverse_proxy frontend:80
+	}
+
+	# "route" keeps this order: without it the cookie would also be sent with the "wrong password" answer.
+	handle {
+		route {
+			basic_auth {
+				operator {$OPERATOR_PASSWORD_HASH}
+			}
+			# The socket that can fly drones shares its address with the participants' socket, so it is told apart by this cookie.
+			header Set-Cookie "op={$OPERATOR_KEY}; Path=/; HttpOnly; Secure; SameSite=Strict"
+
+			handle_path /whep/* {
+				reverse_proxy video:8889 {
+					header_up -Authorization
+					header_down Location ^/ /whep/
+				}
+			}
+			handle {
+				@operator path /api/* /dashboard /dashboard/*
+				reverse_proxy @operator backend:4000
+				reverse_proxy frontend:80
+			}
+		}
+	}
+}
